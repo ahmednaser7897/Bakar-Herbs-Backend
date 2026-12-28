@@ -11,8 +11,10 @@ using Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
-
+//this tool create signinKey:
+//https://8gwifi.org/jwsgen.jsp
 namespace Infrastructure.ExternalServices;
+
 public class JwtService(IOptions<JwtOptions> jwtOptions, UserManager<ApplicationUser> userManager) : IJwtService
 {
     public const string SecurityStampClaim = "stamp";

@@ -9,8 +9,19 @@ using Domain.Entities;
 using Infrastructure.ExternalServices;
 using Microsoft.AspNetCore.Identity;
 
+/*
+Add this to appsettings.Development.json or appsettings.Production.json if it doesn't exist 
 
+"JwtConfig": {
+    "key": "ThisIsASecretKeyForDevelopment123456789",
+    "issuer": "http://localhost:5131",
+    "audience": "http://localhost:5131",
+    "LifeTime":30
+}
+
+*/
 namespace Presentation.IServiceCollectionExtensions;
+
 public static class JWTExtentions
 {
 

@@ -60,7 +60,10 @@ public static class ServiceCollectionExtentions
     {
         services.AddScoped<AppInterceptor>();
         services.AddDbContext<AppDbContext>(
-            (sp, options) => options.UseSqlServer(configuration.GetConnectionString(MyAppConstants.DefaultConnection))
+            (sp, options) => options.UseSqlServer(
+                configuration.GetConnectionString(MyAppConstants.DefaultConnection),
+                // One query for each included list. A single join of images x packs repeats every row many times
+                sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
             .AddInterceptors(
                 sp.GetRequiredService<AppInterceptor>()
             ));

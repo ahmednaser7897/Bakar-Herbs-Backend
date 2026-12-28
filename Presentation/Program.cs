@@ -10,6 +10,8 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
+        // ASP.NET looks for wwwroot only once, here at the start. Without it the uploaded images aren't served
+        Directory.CreateDirectory(Path.Combine("wwwroot", MyAppConstants.UploadsFolder));
         var builder = WebApplication.CreateBuilder(args);
         // Add services to the container.
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

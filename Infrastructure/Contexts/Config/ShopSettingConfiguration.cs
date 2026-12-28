@@ -16,7 +16,7 @@ public class ShopSettingConfiguration : IEntityTypeConfiguration<ShopSetting>
         builder.Property(x => x.Address).HasColumnType("NVARCHAR").HasMaxLength(1000);
 
         builder.HasData(
-            new ShopSetting { Id = 1, ShopName = "محل العطارة", ExpiryAlertDays = 30, CreatedAt = new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero) });
+            new ShopSetting { Id = 1, ShopName = "عطارة بكار", ExpiryAlertDays = 30, CreatedAt = new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero) });
 
         // Exclude soft-deleted rows from all queries by default.
         builder.HasQueryFilter(x => !x.IsDeleted);
