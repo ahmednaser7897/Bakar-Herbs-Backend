@@ -40,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         base.OnModelCreating(modelBuilder);
         // A sequence is a counter in SQL Server: two invoices saved together never get the same number
         modelBuilder.HasSequence<int>(MyAppConstants.InvoiceNumberSequence).StartsAt(1001);
+        modelBuilder.HasSequence<int>(MyAppConstants.ProductCodeSequence).StartsAt(10001);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

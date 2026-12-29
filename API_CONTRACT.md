@@ -142,21 +142,24 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 - `packs` are ordered from the smallest. `qtyOfSmaller` counts the smaller pack at `smallerIndex` (its place in the same list), or the base unit when it is null. Send the `id` of a pack that already exists.
 - `baseUnitId` can't change after the product is in an invoice.
-- `retailPrice` and `wholesalePrice` are per base unit. The pack prices are calculated.
-- `lastPurchaseCost` is calculated from the invoices once there is one; the value sent matters only before that.
+- `barcode` is a unique 5-digit code. The server gives it when the product is added, and it can't be sent.
+- `retailPrice` is per base unit. The retail price of a pack is calculated.
+- Wholesale, two ways. With packs: send `wholesalePrice` of the whole pack in `packs`; from one pack up, each unit costs pack price / pack quantity. Without: send `wholesalePrice` per base unit with `wholesaleMinQty`. A pack price wins over the product's.
+- In ProductDto, `wholesalePrice`, `wholesaleMinQty` and `wholesaleProfit` describe the smallest wholesale quantity, per base unit. In ProductPackDto they are for the whole pack, and `hasOwnWholesalePrice` tells a typed price from one calculated from a smaller pack.
+- `lastPurchaseCost` can be edited. A newer purchase invoice replaces it.
 - `search` also matches the barcode, and ignores أ/إ/آ/ا, ة/ه and ى/ي differences.
 
 **ProductDto**: `id`: int, `name`: string, `nameAr`: string, `nameEn`: string?, `description`: string?, `categoryId`: int, `categoryName`: string, `brandId`: int?, `brandName`: string?, `supplierId`: int?, `supplierName`: string?, `baseUnitId`: int, `baseUnitName`: string, `baseUnitType`: UnitType, `barcode`: string?, `lastPurchaseCost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleMinQty`: number?, `retailProfit`: number?, `wholesaleProfit`: number?, `isActive`: bool, `priceReviewNeeded`: bool, `imageUrls`: [string], `packs`: [ProductPackDto], `offer`: ProductOfferDto?, `lastPurchase`: LastPurchaseDto?
 
-**ProductPackDto**: `id`: int, `unitId`: int, `unitName`: string, `smallerPackId`: int?, `smallerIndex`: int?, `qtyOfSmaller`: number, `baseQuantity`: number, `cost`: number?, `retailPrice`: number, `wholesalePrice`: number?
+**ProductPackDto**: `id`: int, `unitId`: int, `unitName`: string, `smallerPackId`: int?, `smallerIndex`: int?, `qtyOfSmaller`: number, `baseQuantity`: number, `cost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleProfit`: number?, `hasOwnWholesalePrice`: bool
 
 **ProductOfferDto**: `id`: int, `name`: string, `unitPrice`: number, `endsAt`: date
 
 **LastPurchaseDto**: `purchaseInvoiceId`: int, `invoiceDate`: date, `supplierName`: string?, `unitCost`: number, `quantity`: number, `unitName`: string, `unitPrice`: number, `invoiceDiscount`: number
 
-**CreateProductDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `description`: string?, `categoryId`: int, `brandId`: int?, `supplierId`: int?, `baseUnitId`: int, `barcode`: string?, `lastPurchaseCost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleMinQty`: number?, `isActive`: bool, `imageUrls`: [string], `packs`: [CreateProductPackDto]
+**CreateProductDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `description`: string?, `categoryId`: int, `brandId`: int?, `supplierId`: int?, `baseUnitId`: int, `lastPurchaseCost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleMinQty`: number?, `isActive`: bool, `imageUrls`: [string], `packs`: [CreateProductPackDto]
 
-**CreateProductPackDto**: `id`: int?, `unitId`: int, `qtyOfSmaller`: number, `smallerIndex`: int?
+**CreateProductPackDto**: `id`: int?, `unitId`: int, `qtyOfSmaller`: number, `smallerIndex`: int?, `wholesalePrice`: number?
 
 ## Suppliers
 
@@ -183,6 +186,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 | DELETE | `/PurchaseInvoice/{id}` | | bool |
 
 - POST and PUT answer `SavePurchaseResultDto`. `costAlerts` lists products whose cost went up: offer to review their price.
+- `prices` in a line saves new selling prices with the invoice. Leave out what doesn't change. When the new prices cover the cost, the product isn't in `costAlerts`.
 - `paidAmount` and `paymentMethod` work only in POST, they save a first payment. Later payments use SupplierPayment.
 - Money left requires `supplierId`. An opening balance has `isOpeningBalance: true`, `openingTotal`, and no items; it isn't counted in the month's purchases.
 - `unitPrice` is per the chosen pack, or per base unit when `productPackId` is null. The discount doesn't change the product's cost.
@@ -194,11 +198,15 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **CreatePurchaseInvoiceDto**: `id`: int, `supplierId`: int?, `invoiceDate`: date?, `discountAmount`: number, `isOpeningBalance`: bool, `openingTotal`: number, `paidAmount`: number, `paymentMethod`: PaymentMethod, `notes`: string?, `items`: [CreatePurchaseLineDto], `imageUrls`: [string]
 
-**CreatePurchaseLineDto**: `productId`: int, `productPackId`: int?, `quantity`: number, `unitPrice`: number, `expiryDate`: date?
+**CreatePurchaseLineDto**: `productId`: int, `productPackId`: int?, `quantity`: number, `unitPrice`: number, `expiryDate`: date?, `prices`: UpdatePricesDto?
+
+**UpdatePricesDto**: `retailPrice`: number?, `wholesalePrice`: number?, `packs`: [UpdatePackPriceDto]
+
+**UpdatePackPriceDto**: `id`: int, `wholesalePrice`: number
 
 **SavePurchaseResultDto**: `id`: int, `costAlerts`: [CostAlertDto]
 
-**CostAlertDto**: `productId`: int, `productName`: string, `oldCost`: number, `newCost`: number, `retailPrice`: number, `wholesalePrice`: number?
+**CostAlertDto**: `productId`: int, `productName`: string, `oldCost`: number, `newCost`: number, `retailPrice`: number
 
 ## Supplier payments
 

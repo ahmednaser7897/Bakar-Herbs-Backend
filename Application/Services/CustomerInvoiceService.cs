@@ -42,7 +42,7 @@ public class CustomerInvoiceService(IUnitOfWork UnitOfWork, IProductService Prod
         var product = unit.Product;
         if (!product.IsActive) throw new BadRequestException("This product is stopped");
         var offer = (await ProductService.GetBestOffers([product])).GetValueOrDefault(product.Id);
-        var prices = new UnitPrices(product.RetailPrice, product.WholesalePrice, product.WholesaleMinQty, offer?.UnitPrice);
+        var prices = new UnitPrices(product.RetailPrice, PricingCalculator.WholesaleTiers(product), offer?.UnitPrice);
 
         PricedLine priced;
         if (line.Amount is decimal amount)

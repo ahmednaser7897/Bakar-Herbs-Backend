@@ -9,8 +9,8 @@ namespace Presentation.Test;
 // The numbers come from the examples in the spec
 public class PricingCalculatorTests
 {
-    private static readonly UnitPrices Sugar = new(Retail: 30, Wholesale: 28, WholesaleMinQty: 10, Offer: null);
-    private static readonly UnitPrices Cocoa = new(Retail: 300, Wholesale: null, WholesaleMinQty: null, Offer: null);
+    private static readonly UnitPrices Sugar = new(Retail: 30, Wholesale: [new WholesaleTier(MinQty: 10, Price: 28)], Offer: null);
+    private static readonly UnitPrices Cocoa = new(Retail: 300, Wholesale: [], Offer: null);
 
     [Fact]
     public void ByQuantity_BelowWholesaleMinimum_ShouldUseRetail()
@@ -86,6 +86,37 @@ public class PricingCalculatorTests
         var big = new ProductPack { Id = 2, QtyOfSmaller = 10, SmallerPackId = 1 };
 
         PricingCalculator.PackBaseQuantity(big, [small, big]).Should().Be(120);
+    }
+
+    // A box of 12 for 340, and a carton of 10 boxes for 3300
+    private static UnitPrices Vanilla()
+    {
+        var small = new ProductPack { Id = 1, QtyOfSmaller = 12, WholesalePrice = 340 };
+        var big = new ProductPack { Id = 2, QtyOfSmaller = 10, SmallerPackId = 1, WholesalePrice = 3300 };
+        var product = new Product { NameAr = "فانيليا", RetailPrice = 32, Packs = [big, small] };
+        return new UnitPrices(product.RetailPrice, PricingCalculator.WholesaleTiers(product), Offer: null);
+    }
+
+    [Theory]
+    [InlineData(11, 1, 352, PriceType.Retail)]
+    [InlineData(12, 1, 340, PriceType.Wholesale)]
+    [InlineData(1, 12, 340, PriceType.Wholesale)]
+    [InlineData(3, 12, 1020, PriceType.Wholesale)]
+    [InlineData(1, 120, 3300, PriceType.Wholesale)]
+    public void ByQuantity_WithPackPrices_ShouldKeepTheTypedPrice(int quantity, int packBaseQuantity, int expectedTotal, PriceType expectedType)
+    {
+        var line = PricingCalculator.ByQuantity(Vanilla(), quantity, packBaseQuantity, manualUnitPrice: null);
+
+        line.LineTotal.Should().Be(expectedTotal);
+        line.PriceType.Should().Be(expectedType);
+    }
+
+    [Fact]
+    public void WholesaleTiers_WithNoPackPrice_ShouldUseTheTypedQuantity()
+    {
+        var product = new Product { NameAr = "سكر", WholesalePrice = 28, WholesaleMinQty = 10, Packs = [new ProductPack { Id = 1, QtyOfSmaller = 25 }] };
+
+        PricingCalculator.WholesaleTiers(product).Should().Equal(new WholesaleTier(10, 28));
     }
 
     [Fact]

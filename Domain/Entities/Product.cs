@@ -19,9 +19,11 @@ public class Product : IEntity
     // Product must have a BaseUnit
     public int BaseUnitId { get; set; }
     public ProductUnit BaseUnit { get; set; } = null!;
+    // A 5-digit code given by SQL Server when the product is added
     public string? Barcode { get; set; }
     public decimal? LastPurchaseCost { get; set; }
     public decimal RetailPrice { get; set; }
+    // Per base unit. Used only when no pack has a wholesale price
     public decimal? WholesalePrice { get; set; }
     public decimal? WholesaleMinQty { get; set; }
     public bool IsActive { get; set; } = true;

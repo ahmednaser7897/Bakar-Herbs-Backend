@@ -41,6 +41,7 @@ public class ProductService(IUnitOfWork UnitOfWork) : IProductService
                 ProductId = productId,
                 UnitId = dto.UnitId,
                 QtyOfSmaller = dto.QtyOfSmaller,
+                WholesalePrice = dto.WholesalePrice,
                 SmallerPackId = dto.SmallerIndex is int smaller ? ids[smaller] : null,
             };
             if (dto.Id is int id && oldPacks.Any(x => x.Id == id))
@@ -78,18 +79,31 @@ public class ProductService(IUnitOfWork UnitOfWork) : IProductService
         return best;
     }
 
-    public async Task<List<CostAlertDto>> RefreshCosts(IEnumerable<int> productIds)
+    public async Task<Dictionary<int, LastCost?>> GetLastCosts(IEnumerable<int> productIds)
     {
-        var alerts = new List<CostAlertDto>();
+        var costs = new Dictionary<int, LastCost?>();
         foreach (var productId in productIds.Distinct())
         {
+            var last = (await UnitOfWork.GetRepository<PurchaseInvoiceItem>().GetAllWithSpec(new GetLastPurchaseItemSpec(productId))).FirstOrDefault();
+            costs[productId] = last == null ? null : new LastCost(last.PurchaseInvoiceId, last.BaseUnitCost);
+        }
+        return costs;
+    }
+
+    public async Task<List<CostAlertDto>> RefreshCosts(Dictionary<int, LastCost?> before)
+    {
+        var alerts = new List<CostAlertDto>();
+        var after = await GetLastCosts(before.Keys);
+        foreach (var (productId, last) in after)
+        {
+            // Records are compared by their values: the same invoice with the same cost
+            if (last == before[productId]) continue;
             var product = await UnitOfWork.GetRepository<Product>().GetById(productId);
             if (product == null) continue;
-            var last = (await UnitOfWork.GetRepository<PurchaseInvoiceItem>().GetAllWithSpec(new GetLastPurchaseItemSpec(productId))).FirstOrDefault();
             var oldCost = product.LastPurchaseCost;
-            if (oldCost == last?.BaseUnitCost) continue;
-            product.LastPurchaseCost = last?.BaseUnitCost;
-            if (last != null && oldCost != null && last.BaseUnitCost > oldCost)
+            if (oldCost == last?.Cost) continue;
+            product.LastPurchaseCost = last?.Cost;
+            if (last != null && oldCost != null && last.Cost > oldCost)
             {
                 product.PriceReviewNeeded = true;
                 alerts.Add(new CostAlertDto
@@ -97,15 +111,51 @@ public class ProductService(IUnitOfWork UnitOfWork) : IProductService
                     ProductId = product.Id,
                     ProductName = GetLocalized(product.NameEn, product.NameAr),
                     OldCost = oldCost.Value,
-                    NewCost = last.BaseUnitCost,
+                    NewCost = last.Cost,
                     RetailPrice = product.RetailPrice,
-                    WholesalePrice = product.WholesalePrice,
                 });
             }
             await UnitOfWork.GetRepository<Product>().Update(product);
         }
         await UnitOfWork.Complete();
         return alerts;
+    }
+
+    public async Task SavePrices(IEnumerable<CreatePurchaseLineDto> lines, List<CostAlertDto> alerts)
+    {
+        foreach (var line in lines.Where(x => x.Prices != null))
+        {
+            var prices = line.Prices!;
+            var product = await UnitOfWork.GetRepository<Product>().GetById(line.ProductId) ?? throw new NotFoundException(nameof(Product), line.ProductId);
+            foreach (var packPrice in prices.Packs)
+            {
+                var pack = await UnitOfWork.GetRepository<ProductPack>().GetById(packPrice.Id);
+                if (pack == null || pack.ProductId != product.Id) throw new NotFoundException(nameof(ProductPack), packPrice.Id);
+                pack.WholesalePrice = packPrice.WholesalePrice;
+                await UnitOfWork.GetRepository<ProductPack>().Update(pack);
+            }
+            await UnitOfWork.Complete();
+
+            product.RetailPrice = prices.RetailPrice ?? product.RetailPrice;
+            var packs = await UnitOfWork.GetRepository<ProductPack>().GetAllWithSpec(new GetProductPacksSpec(product.Id));
+            if (packs.Any(x => x.WholesalePrice != null))
+            {
+                product.WholesalePrice = null;
+                product.WholesaleMinQty = null;
+            }
+            else if (prices.WholesalePrice != null)
+            {
+                if (product.WholesaleMinQty == null) throw new BadRequestException("Write the smallest wholesale quantity");
+                product.WholesalePrice = prices.WholesalePrice;
+            }
+            // New prices were just written, so they only need another look when they lose money
+            var tiers = PricingCalculator.WholesaleTiers(new Product { NameAr = product.NameAr, WholesalePrice = product.WholesalePrice, WholesaleMinQty = product.WholesaleMinQty, Packs = [.. packs] });
+            product.PriceReviewNeeded = product.RetailPrice < product.LastPurchaseCost || tiers.Any(x => x.Price < product.LastPurchaseCost);
+            if (!product.PriceReviewNeeded) alerts.RemoveAll(x => x.ProductId == product.Id);
+            foreach (var alert in alerts.Where(x => x.ProductId == product.Id)) alert.RetailPrice = product.RetailPrice;
+            await UnitOfWork.GetRepository<Product>().Update(product);
+            await UnitOfWork.Complete();
+        }
     }
 
     public async Task<LineUnit> GetLineUnit(int productId, int? packId)

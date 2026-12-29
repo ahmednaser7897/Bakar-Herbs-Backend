@@ -4,6 +4,7 @@ using Application.InterfacesServices;
 using Domain.Entities;
 using Domain.Exceptions;
 using Domain.Interfaces.UnitOfWork;
+using Domain.Specification.Products;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -24,14 +25,15 @@ public class UpdateProductCommandHandler(IUnitOfWork UnitOfWork, IProductService
         request.Dto.Id = model.Id;
         await ProductRules.Check(UnitOfWork, request.Dto);
         var updated = request.Dto.ToEntit();
-        if (await ProductRules.IsPurchased(UnitOfWork, model.Id))
-        {
-            // Old invoices are counted in the base unit, and the cost belongs to the invoices
-            if (updated.BaseUnitId != model.BaseUnitId) throw new BadRequestException("The base unit can't be changed after the product is used in invoices");
-            updated.LastPurchaseCost = model.LastPurchaseCost;
-        }
-        // Saving new prices means they were reviewed
-        updated.PriceReviewNeeded = model.PriceReviewNeeded && updated.RetailPrice == model.RetailPrice && updated.WholesalePrice == model.WholesalePrice;
+        updated.Barcode = model.Barcode;
+        // Old invoices are counted in the base unit
+        if (updated.BaseUnitId != model.BaseUnitId && await ProductRules.IsPurchased(UnitOfWork, model.Id))
+            throw new BadRequestException("The base unit can't be changed after the product is used in invoices");
+        // Saving new prices or a new cost means they were reviewed
+        var oldPacks = await UnitOfWork.GetRepository<ProductPack>().GetAllWithSpec(new GetProductPacksSpec(model.Id));
+        updated.PriceReviewNeeded = model.PriceReviewNeeded && updated.RetailPrice == model.RetailPrice
+            && updated.WholesalePrice == model.WholesalePrice && updated.LastPurchaseCost == model.LastPurchaseCost
+            && request.Dto.Packs.All(x => x.WholesalePrice == oldPacks.FirstOrDefault(old => old.Id == x.Id)?.WholesalePrice);
         await UnitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {

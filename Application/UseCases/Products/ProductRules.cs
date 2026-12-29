@@ -13,10 +13,7 @@ public static class ProductRules
         _ = await unitOfWork.GetRepository<ProductUnit>().GetById(dto.BaseUnitId) ?? throw new BadRequestException("Choose the base unit");
         if (dto.BrandId is int brandId) _ = await unitOfWork.GetRepository<Brand>().GetById(brandId) ?? throw new NotFoundException(nameof(Brand), brandId);
         if (dto.SupplierId is int supplierId) _ = await unitOfWork.GetRepository<Supplier>().GetById(supplierId) ?? throw new NotFoundException(nameof(Supplier), supplierId);
-        if (dto.WholesalePrice != null && dto.WholesaleMinQty == null) throw new BadRequestException("Write the smallest wholesale quantity");
-        var barcode = dto.Barcode?.Trim();
-        if (!string.IsNullOrEmpty(barcode) && await unitOfWork.GetRepository<Product>().Any(x => x.Barcode == barcode && x.Id != dto.Id))
-            throw new ConflictException("The barcode is used for another product");
+        if (dto.WholesalePrice != null && dto.WholesaleMinQty == null && dto.Packs.All(x => x.WholesalePrice == null)) throw new BadRequestException("Write the smallest wholesale quantity");
     }
 
     public static async Task<bool> IsPurchased(IUnitOfWork unitOfWork, int productId) =>

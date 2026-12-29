@@ -25,6 +25,9 @@ namespace Infrastructure.Migrations
             modelBuilder.HasSequence<int>("CustomerInvoiceNumbers")
                 .StartsAt(1001L);
 
+            modelBuilder.HasSequence<int>("ProductCodes")
+                .StartsAt(10001L);
+
             modelBuilder.Entity("Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -809,8 +812,10 @@ namespace Infrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Barcode")
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasColumnType("nvarchar(64)")
+                        .HasDefaultValueSql("CONVERT(nvarchar(64), NEXT VALUE FOR ProductCodes)");
 
                     b.Property<int>("BaseUnitId")
                         .HasColumnType("int");
@@ -992,6 +997,10 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("UpdatedByUserId")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("WholesalePrice")
+                        .HasPrecision(15, 2)
+                        .HasColumnType("decimal(15,2)");
 
                     b.HasKey("Id");
 

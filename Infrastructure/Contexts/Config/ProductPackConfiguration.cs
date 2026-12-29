@@ -12,6 +12,7 @@ public class ProductPackConfiguration : IEntityTypeConfiguration<ProductPack>
         builder.Property(x => x.Id).UseIdentityColumn(1, 1);
 
         builder.Property(x => x.QtyOfSmaller).HasPrecision(15, 3);
+        builder.Property(x => x.WholesalePrice).HasPrecision(15, 2);
 
         builder.HasOne(x => x.Product).WithMany(x => x.Packs).HasForeignKey(x => x.ProductId)
             .IsRequired().OnDelete(DeleteBehavior.Restrict);

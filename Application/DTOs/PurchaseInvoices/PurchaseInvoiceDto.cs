@@ -114,5 +114,4 @@ public class CostAlertDto
     public decimal OldCost { get; set; }
     public decimal NewCost { get; set; }
     public decimal RetailPrice { get; set; }
-    public decimal? WholesalePrice { get; set; }
 }

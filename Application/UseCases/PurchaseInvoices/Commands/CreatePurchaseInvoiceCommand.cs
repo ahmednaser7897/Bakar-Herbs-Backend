@@ -24,6 +24,8 @@ public class CreatePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
         if (dto.PaidAmount > model.Total) throw new BadRequestException("The paid amount is more than the total");
         if (dto.PaidAmount < model.Total && model.SupplierId == null) throw new BadRequestException("An invoice with money left must have a supplier");
         model.Images = [.. dto.ImageUrls.Select(x => new PurchaseInvoiceImage { Url = x })];
+        List<int> productIds = [.. dto.Items.Select(x => x.ProductId)];
+        var lastCosts = await ProductService.GetLastCosts(productIds);
         await UnitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -41,9 +43,9 @@ public class CreatePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
                 });
                 await UnitOfWork.Complete();
             }
-            List<int> productIds = [.. dto.Items.Select(x => x.ProductId)];
             await PurchaseInvoiceRules.ResolveShortages(UnitOfWork, model.Id, productIds);
-            var alerts = await ProductService.RefreshCosts(productIds);
+            var alerts = await ProductService.RefreshCosts(lastCosts);
+            await ProductService.SavePrices(dto.Items, alerts);
             await UnitOfWork.CommitTransactionAsync(cancellationToken);
             return BaseApiResponse<SavePurchaseResultDto>.Success(new SavePurchaseResultDto { Id = model.Id, CostAlerts = alerts }, "Saved successfully");
         }

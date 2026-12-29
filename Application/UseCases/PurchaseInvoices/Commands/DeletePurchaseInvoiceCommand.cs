@@ -30,6 +30,7 @@ public class DeletePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
         try
         {
             var items = await UnitOfWork.GetRepository<PurchaseInvoiceItem>().GetAllWithSpec(new GetPurchaseInvoiceItemsSpec(model.Id));
+            var lastCosts = await ProductService.GetLastCosts(items.Select(x => x.ProductId));
             foreach (var item in items) await UnitOfWork.GetRepository<PurchaseInvoiceItem>().Remove(item.Id);
             foreach (var image in await UnitOfWork.GetRepository<PurchaseInvoiceImage>().GetAllWithSpec(new GetPurchaseInvoiceImagesSpec(model.Id)))
                 await UnitOfWork.GetRepository<PurchaseInvoiceImage>().Remove(image.Id);
@@ -44,7 +45,7 @@ public class DeletePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
             }
             await UnitOfWork.GetRepository<PurchaseInvoice>().Remove(model.Id);
             await UnitOfWork.Complete();
-            await ProductService.RefreshCosts(items.Select(x => x.ProductId));
+            await ProductService.RefreshCosts(lastCosts);
             await UnitOfWork.CommitTransactionAsync(cancellationToken);
             return BaseApiResponse<bool>.Success(true, "Deleted successfully");
         }

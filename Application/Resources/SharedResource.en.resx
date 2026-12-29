@@ -228,9 +228,6 @@
   <data name="Write the smallest wholesale quantity" xml:space="preserve">
     <value>Write the smallest wholesale quantity</value>
   </data>
-  <data name="The barcode is used for another product" xml:space="preserve">
-    <value>The barcode is used for another product</value>
-  </data>
   <data name="The base unit can&#x27;t be changed after the product is used in invoices" xml:space="preserve">
     <value>The base unit can&#x27;t be changed after the product is used in invoices</value>
   </data>

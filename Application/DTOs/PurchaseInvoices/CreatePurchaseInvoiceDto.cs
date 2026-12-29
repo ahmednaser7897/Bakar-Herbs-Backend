@@ -51,4 +51,28 @@ public class CreatePurchaseLineDto
 
     // Not used in returns
     public DateOnly? ExpiryDate { get; set; }
+
+    // New selling prices, saved with the invoice. null = leave them as they are. Not used in returns
+    public UpdatePricesDto? Prices { get; set; }
+}
+
+// null = leave this price as it is
+public class UpdatePricesDto
+{
+    [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
+    public decimal? RetailPrice { get; set; }
+
+    // Per base unit, only for a product with no wholesale price on its packs
+    [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
+    public decimal? WholesalePrice { get; set; }
+
+    public List<UpdatePackPriceDto> Packs { get; set; } = [];
+}
+
+public class UpdatePackPriceDto
+{
+    public int Id { get; set; }
+
+    [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
+    public decimal WholesalePrice { get; set; }
 }

@@ -1,3 +1,4 @@
+using Domain.AppConstants;
 using Domain.Entities;
 using Domain.Specification;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.NameAr).HasColumnType("NVARCHAR").HasMaxLength(255).IsRequired();
         builder.Property(x => x.NameEn).HasColumnType("NVARCHAR").HasMaxLength(255);
         builder.Property(x => x.Description).HasColumnType("NVARCHAR").HasMaxLength(1000);
-        builder.Property(x => x.Barcode).HasMaxLength(64);
+        builder.Property(x => x.Barcode).HasMaxLength(64).HasDefaultValueSql($"CONVERT(nvarchar(64), NEXT VALUE FOR {MyAppConstants.ProductCodeSequence})");
         builder.Property(x => x.LastPurchaseCost).HasPrecision(15, 4);
         builder.Property(x => x.RetailPrice).HasPrecision(15, 2);
         builder.Property(x => x.WholesalePrice).HasPrecision(15, 2);

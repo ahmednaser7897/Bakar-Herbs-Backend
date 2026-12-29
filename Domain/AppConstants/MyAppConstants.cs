@@ -11,6 +11,7 @@ public static class MyAppConstants
     public const int PaginationPageSize = 10;
     public const int InitPaginationPageIndex = 1;
     public const string InvoiceNumberSequence = "CustomerInvoiceNumbers";
+    public const string ProductCodeSequence = "ProductCodes";
     // Egyptian mobile number
     public const string PhonePattern = @"^01[0125]\d{8}$";
     public const string UploadsFolder = "uploads";

@@ -15,4 +15,6 @@ public class ProductPack : IEntity
     public int? SmallerPackId { get; set; }
     public ProductPack? SmallerPack { get; set; }
     public decimal QtyOfSmaller { get; set; }
+    // Price of the whole pack for wholesale; null = it has no price of its own
+    public decimal? WholesalePrice { get; set; }
 }

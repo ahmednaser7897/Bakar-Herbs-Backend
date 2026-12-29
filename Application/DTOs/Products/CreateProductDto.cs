@@ -24,16 +24,14 @@ public class CreateProductDto
     public int? SupplierId { get; set; }
     public int BaseUnitId { get; set; }
 
-    [StringLength(64, ErrorMessage = "The text is too long")]
-    public string? Barcode { get; set; }
-
-    // Used only until the first purchase invoice. After that the cost comes from the invoices
+    // The next purchase invoice replaces it
     [Range(0, 9999999999, ErrorMessage = "The amount can't be negative")]
     public decimal? LastPurchaseCost { get; set; }
 
     [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
     public decimal RetailPrice { get; set; }
 
+    // Per base unit, from WholesaleMinQty. Not used when a pack has its own wholesale price
     [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
     public decimal? WholesalePrice { get; set; }
 
@@ -47,6 +45,7 @@ public class CreateProductDto
     // Packs and images are saved separately
     public Product ToEntit()
     {
+        var isPricedByPack = Packs.Any(x => x.WholesalePrice != null);
         return new Product
         {
             Id = Id,
@@ -57,11 +56,10 @@ public class CreateProductDto
             BrandId = BrandId,
             SupplierId = SupplierId,
             BaseUnitId = BaseUnitId,
-            Barcode = string.IsNullOrWhiteSpace(Barcode) ? null : Barcode.Trim(),
             LastPurchaseCost = LastPurchaseCost,
             RetailPrice = RetailPrice,
-            WholesalePrice = WholesalePrice,
-            WholesaleMinQty = WholesalePrice == null ? null : WholesaleMinQty,
+            WholesalePrice = isPricedByPack ? null : WholesalePrice,
+            WholesaleMinQty = isPricedByPack || WholesalePrice == null ? null : WholesaleMinQty,
             IsActive = IsActive,
         };
     }
@@ -79,4 +77,8 @@ public class CreateProductPackDto
     // Position in this list of the smaller pack it holds; null = it holds the base unit.
     // It must come before this one, so packs can't contain each other in a circle.
     public int? SmallerIndex { get; set; }
+
+    // Price of the whole pack
+    [Range(0.01, 9999999999, ErrorMessage = "The amount must be greater than zero")]
+    public decimal? WholesalePrice { get; set; }
 }

@@ -24,6 +24,7 @@ public class ProductDto
     public string? Barcode { get; set; }
     public decimal? LastPurchaseCost { get; set; }
     public decimal RetailPrice { get; set; }
+    // The first wholesale price: per base unit, and the smallest quantity that gets it
     public decimal? WholesalePrice { get; set; }
     public decimal? WholesaleMinQty { get; set; }
     // Profit in one base unit; null when the cost isn't known yet
@@ -40,6 +41,7 @@ public class ProductDto
 
     public static ProductDto FromEntit(Product model, ProductOfferDto? offer = null, LastPurchaseDto? lastPurchase = null)
     {
+        var wholesale = PricingCalculator.WholesaleTiers(model).FirstOrDefault();
         return new ProductDto
         {
             Id = model.Id,
@@ -59,10 +61,10 @@ public class ProductDto
             Barcode = model.Barcode,
             LastPurchaseCost = model.LastPurchaseCost,
             RetailPrice = model.RetailPrice,
-            WholesalePrice = model.WholesalePrice,
-            WholesaleMinQty = model.WholesaleMinQty,
+            WholesalePrice = wholesale == null ? null : PricingCalculator.Cost(wholesale.Price),
+            WholesaleMinQty = wholesale?.MinQty,
             RetailProfit = model.RetailPrice - model.LastPurchaseCost,
-            WholesaleProfit = model.WholesalePrice - model.LastPurchaseCost,
+            WholesaleProfit = wholesale != null && model.LastPurchaseCost is decimal cost ? PricingCalculator.Cost(wholesale.Price - cost) : null,
             IsActive = model.IsActive,
             PriceReviewNeeded = model.PriceReviewNeeded,
             ImageUrls = [.. model.Images.OrderBy(x => x.SortOrder).Select(x => x.Url)],
@@ -85,13 +87,18 @@ public class ProductPackDto
     public decimal BaseQuantity { get; set; }
     public decimal? Cost { get; set; }
     public decimal RetailPrice { get; set; }
+    // What the pack sells for in wholesale; null when it is too small for wholesale
     public decimal? WholesalePrice { get; set; }
+    public decimal? WholesaleProfit { get; set; }
+    // True when the price was typed for this pack, not calculated from another one
+    public bool HasOwnWholesalePrice { get; set; }
 
     public static ProductPackDto FromEntit(ProductPack model, Product product)
     {
         var packs = product.Packs.OrderBy(x => x.Id).ToList();
         var baseQuantity = PricingCalculator.PackBaseQuantity(model, packs);
         var smallerIndex = packs.FindIndex(x => x.Id == model.SmallerPackId);
+        var wholesale = PricingCalculator.WholesaleUnitPrice(PricingCalculator.WholesaleTiers(product), baseQuantity) * baseQuantity;
         return new ProductPackDto
         {
             Id = model.Id,
@@ -103,7 +110,9 @@ public class ProductPackDto
             BaseQuantity = baseQuantity,
             Cost = product.LastPurchaseCost is decimal cost ? PricingCalculator.Money(cost * baseQuantity) : null,
             RetailPrice = PricingCalculator.Money(product.RetailPrice * baseQuantity),
-            WholesalePrice = product.WholesalePrice is decimal wholesale ? PricingCalculator.Money(wholesale * baseQuantity) : null,
+            WholesalePrice = wholesale is decimal price ? PricingCalculator.Money(price) : null,
+            WholesaleProfit = wholesale - product.LastPurchaseCost * baseQuantity is decimal profit ? PricingCalculator.Money(profit) : null,
+            HasOwnWholesalePrice = model.WholesalePrice != null,
         };
     }
 }

@@ -45,6 +45,7 @@ public class UpdatePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
         var oldItems = await itemRepository.GetAllWithSpec(new GetPurchaseInvoiceItemsSpec(old.Id));
         var newItems = model.Items.ToList();
         model.Items = [];
+        var lastCosts = await ProductService.GetLastCosts(oldItems.Concat(newItems).Select(x => x.ProductId));
         await UnitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -65,7 +66,8 @@ public class UpdatePurchaseInvoiceCommandHandler(IUnitOfWork UnitOfWork, IProduc
             if (model.SupplierId != old.SupplierId) await MoveToSupplier(old.Id, model.SupplierId, returns);
 
             await PurchaseInvoiceRules.ResolveShortages(UnitOfWork, old.Id, [.. newItems.Select(x => x.ProductId)]);
-            var alerts = await ProductService.RefreshCosts(oldItems.Select(x => x.ProductId).Concat(newItems.Select(x => x.ProductId)));
+            var alerts = await ProductService.RefreshCosts(lastCosts);
+            await ProductService.SavePrices(request.Dto.Items, alerts);
             await UnitOfWork.CommitTransactionAsync(cancellationToken);
             return BaseApiResponse<SavePurchaseResultDto>.Success(new SavePurchaseResultDto { Id = old.Id, CostAlerts = alerts }, "Updated successfully");
         }
