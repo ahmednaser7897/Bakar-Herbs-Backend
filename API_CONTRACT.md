@@ -35,7 +35,7 @@ The DTO fields below are taken from the code. Update this file with every endpoi
 
 ## Enums (sent as text)
 
-UnitType: Weight, Piece, Pack · PaymentMethod: Cash, Wallet, Instapay · OfferType: Percent, Price, Bundle · PriceType: Retail, Wholesale, Offer, Manual · ShortageType: LowStock, NewItem
+UnitType: Weight, Piece, Pack · PaymentMethod: Cash, Wallet, Instapay · OfferType: Percent, Price, Bundle · PriceType: Retail, Wholesale, Offer, Manual · Gender: Male, Female · ShortageType: LowStock, NewItem
 
 ## Auth
 
@@ -59,7 +59,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **LoginResponseDto**: `user`: UserDto, `tokenResponse`: TokenResponseDto
 
-**UserDto**: `id`: string, `name`: string, `phoneNumber`: string, `imageUrl`: string?, `isActive`: bool, `roles`: [string]
+**UserDto**: `id`: string, `name`: string, `phoneNumber`: string, `email`: string?, `imageUrl`: string?, `gender`: Gender?, `birthDate`: date?, `age`: int?, `bio`: string?, `lastLoginAt`: datetime?, `isActive`: bool, `roles`: [string]
 
 **TokenResponseDto**: `token`: string, `refreshToken`: string, `refreshTokenExpiresOn`: datetime
 
@@ -73,9 +73,25 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **ChangePasswordDto**: `currentPassword`: string, `newPassword`: string
 
-**UpdateUserDto**: `name`: string, `phone`: string, `imageUrl`: string?
+**UpdateUserDto**: `name`: string, `phone`: string, `email`: string?, `imageUrl`: string?, `gender`: Gender?, `birthDate`: date?, `bio`: string?
 
-**CreateUserDto**: `name`: string, `phone`: string, `password`: string
+**CreateUserDto**: `name`: string, `phone`: string, `email`: string?, `imageUrl`: string?, `gender`: Gender?, `birthDate`: date?, `bio`: string?, `password`: string
+
+## Addresses of the logged-in user
+
+| Method | Route | Body | data |
+|---|---|---|---|
+| GET | `/UserAddress` | | [UserAddressDto], the default first |
+| POST | `/UserAddress` | CreateUserAddressDto | int |
+| PUT | `/UserAddress/{id}` | CreateUserAddressDto | bool |
+| DELETE | `/UserAddress/{id}` | | bool |
+
+- The first address is always the default. Sending `isDefault: true` takes it from the other one, and deleting the default gives it to the newest one left.
+- `latitude` and `longitude` are sent together, or not at all.
+
+**UserAddressDto**: `id`: int, `label`: string?, `country`: string, `city`: string, `area`: string?, `description`: string?, `latitude`: number?, `longitude`: number?, `phone`: string?, `isDefault`: bool
+
+**CreateUserAddressDto**: `label`: string?, `country`: string, `city`: string, `area`: string?, `description`: string?, `latitude`: number?, `longitude`: number?, `phone`: string?, `isDefault`: bool
 
 ## Upload
 
@@ -95,7 +111,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **CategoryDto**: `id`: int, `name`: string, `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
 
-**CreateCategoryDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
+**CreateCategoryDto**: `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
 
 ## Brands
 
@@ -109,7 +125,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **BrandDto**: `id`: int, `name`: string, `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
 
-**CreateBrandDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
+**CreateBrandDto**: `nameAr`: string, `nameEn`: string?, `description`: string?, `imageUrl`: string?
 
 ## Units
 
@@ -125,7 +141,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **ProductUnitDto**: `id`: int, `name`: string, `nameAr`: string, `nameEn`: string?, `type`: UnitType
 
-**CreateProductUnitDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `type`: UnitType
+**CreateProductUnitDto**: `nameAr`: string, `nameEn`: string?, `type`: UnitType
 
 ## Products
 
@@ -157,9 +173,9 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **LastPurchaseDto**: `purchaseInvoiceId`: int, `invoiceDate`: date, `supplierName`: string?, `unitCost`: number, `quantity`: number, `unitName`: string, `unitPrice`: number, `invoiceDiscount`: number
 
-**CreateProductDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `description`: string?, `categoryId`: int, `brandId`: int?, `supplierId`: int?, `baseUnitId`: int, `lastPurchaseCost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleMinQty`: number?, `isActive`: bool, `imageUrls`: [string], `packs`: [CreateProductPackDto]
+**CreateProductDto**: `nameAr`: string, `nameEn`: string?, `description`: string?, `categoryId`: int, `brandId`: int?, `supplierId`: int?, `baseUnitId`: int, `lastPurchaseCost`: number?, `retailPrice`: number, `wholesalePrice`: number?, `wholesaleMinQty`: number?, `isActive`: bool, `imageUrls`: [string], `packs`: [CreateProductPackDto]
 
-**CreateProductPackDto**: `id`: int?, `unitId`: int, `qtyOfSmaller`: number, `smallerIndex`: int?, `wholesalePrice`: number?
+**CreateProductPackDto**: `unitId`: int, `qtyOfSmaller`: number, `smallerIndex`: int?, `wholesalePrice`: number?
 
 ## Suppliers
 
@@ -173,7 +189,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **SupplierDto**: `id`: int, `name`: string, `phone`: string?, `notes`: string?, `invoicesTotal`: number, `paidTotal`: number, `returnsTotal`: number, `refundsTotal`: number, `remaining`: number
 
-**CreateSupplierDto**: `id`: int, `name`: string, `phone`: string?, `notes`: string?
+**CreateSupplierDto**: `name`: string, `phone`: string?, `notes`: string?
 
 ## Purchase invoices
 
@@ -196,7 +212,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **PurchaseLineDto**: `id`: int, `productId`: int, `productName`: string, `productPackId`: int?, `unitName`: string, `quantity`: number, `unitPrice`: number, `baseQuantity`: number, `baseUnitCost`: number?, `lineTotal`: number, `expiryDate`: date?
 
-**CreatePurchaseInvoiceDto**: `id`: int, `supplierId`: int?, `invoiceDate`: date?, `discountAmount`: number, `isOpeningBalance`: bool, `openingTotal`: number, `paidAmount`: number, `paymentMethod`: PaymentMethod, `notes`: string?, `items`: [CreatePurchaseLineDto], `imageUrls`: [string]
+**CreatePurchaseInvoiceDto**: `supplierId`: int?, `invoiceDate`: date?, `discountAmount`: number, `isOpeningBalance`: bool, `openingTotal`: number, `paidAmount`: number, `paymentMethod`: PaymentMethod, `notes`: string?, `items`: [CreatePurchaseLineDto], `imageUrls`: [string]
 
 **CreatePurchaseLineDto**: `productId`: int, `productPackId`: int?, `quantity`: number, `unitPrice`: number, `expiryDate`: date?, `prices`: UpdatePricesDto?
 
@@ -222,7 +238,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **SupplierPaymentDto**: `id`: int, `supplierId`: int?, `supplierName`: string?, `purchaseInvoiceId`: int?, `purchaseInvoiceDate`: date?, `amount`: number, `method`: PaymentMethod, `paidAt`: date, `details`: string?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateSupplierPaymentDto**: `id`: int, `supplierId`: int?, `purchaseInvoiceId`: int?, `amount`: number, `method`: PaymentMethod, `paidAt`: date?, `details`: string?
+**CreateSupplierPaymentDto**: `supplierId`: int?, `purchaseInvoiceId`: int?, `amount`: number, `method`: PaymentMethod, `paidAt`: date?, `details`: string?
 
 ## Purchase returns
 
@@ -238,7 +254,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **PurchaseReturnDto**: `id`: int, `supplierId`: int?, `supplierName`: string?, `purchaseInvoiceId`: int?, `purchaseInvoiceDate`: date?, `returnDate`: date, `total`: number, `refundAmount`: number, `refundMethod`: PaymentMethod?, `notes`: string?, `items`: [PurchaseLineDto], `createdByName`: string?, `createdAt`: datetime?
 
-**CreatePurchaseReturnDto**: `id`: int, `supplierId`: int?, `purchaseInvoiceId`: int?, `returnDate`: date?, `refundAmount`: number, `refundMethod`: PaymentMethod?, `notes`: string?, `items`: [CreatePurchaseLineDto]
+**CreatePurchaseReturnDto**: `supplierId`: int?, `purchaseInvoiceId`: int?, `returnDate`: date?, `refundAmount`: number, `refundMethod`: PaymentMethod?, `notes`: string?, `items`: [CreatePurchaseLineDto]
 
 ## Daily sales
 
@@ -253,7 +269,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **DailySaleDto**: `id`: int, `saleDate`: date, `cashAmount`: number, `walletAmount`: number, `instapayAmount`: number, `total`: number, `notes`: string?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateDailySaleDto**: `id`: int, `saleDate`: date?, `cashAmount`: number, `walletAmount`: number, `instapayAmount`: number, `notes`: string?
+**CreateDailySaleDto**: `saleDate`: date?, `cashAmount`: number, `walletAmount`: number, `instapayAmount`: number, `notes`: string?
 
 ## Expense types
 
@@ -267,7 +283,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **ExpenseTypeDto**: `id`: int, `name`: string, `nameAr`: string, `nameEn`: string?
 
-**CreateExpenseTypeDto**: `id`: int, `nameAr`: string, `nameEn`: string?
+**CreateExpenseTypeDto**: `nameAr`: string, `nameEn`: string?
 
 ## Expenses
 
@@ -283,7 +299,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **ExpenseDto**: `id`: int, `expenseTypeId`: int, `expenseTypeName`: string, `amount`: number, `expenseDate`: date, `workerId`: int?, `workerName`: string?, `advanceDeducted`: number, `netPaid`: number, `notes`: string?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateExpenseDto**: `id`: int, `expenseTypeId`: int, `amount`: number, `expenseDate`: date?, `workerId`: int?, `advanceDeducted`: number, `notes`: string?
+**CreateExpenseDto**: `expenseTypeId`: int, `amount`: number, `expenseDate`: date?, `workerId`: int?, `advanceDeducted`: number, `notes`: string?
 
 ## Workers
 
@@ -297,7 +313,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **WorkerDto**: `id`: int, `name`: string, `salary`: number?, `isActive`: bool, `advancesTotal`: number, `deductedTotal`: number, `advancesRemaining`: number
 
-**CreateWorkerDto**: `id`: int, `name`: string, `salary`: number?, `isActive`: bool
+**CreateWorkerDto**: `name`: string, `salary`: number?, `isActive`: bool
 
 ## Worker advances
 
@@ -313,7 +329,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **WorkerAdvanceDto**: `id`: int, `workerId`: int, `workerName`: string, `amount`: number, `advanceDate`: date, `notes`: string?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateWorkerAdvanceDto**: `id`: int, `workerId`: int, `amount`: number, `advanceDate`: date?, `notes`: string?
+**CreateWorkerAdvanceDto**: `workerId`: int, `amount`: number, `advanceDate`: date?, `notes`: string?
 
 ## Owner withdrawals
 
@@ -327,7 +343,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **OwnerWithdrawalDto**: `id`: int, `amount`: number, `withdrawalDate`: date, `notes`: string?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateOwnerWithdrawalDto**: `id`: int, `amount`: number, `withdrawalDate`: date?, `notes`: string?
+**CreateOwnerWithdrawalDto**: `amount`: number, `withdrawalDate`: date?, `notes`: string?
 
 ## Offers
 
@@ -347,7 +363,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **OfferItemDto**: `productId`: int, `productName`: string, `unitName`: string, `baseQuantity`: number, `retailPrice`: number, `lastPurchaseCost`: number?
 
-**CreateOfferDto**: `id`: int, `nameAr`: string, `nameEn`: string?, `type`: OfferType, `discountPercent`: number?, `price`: number?, `startsAt`: date?, `endsAt`: date?, `isActive`: bool, `items`: [CreateOfferItemDto]
+**CreateOfferDto**: `nameAr`: string, `nameEn`: string?, `type`: OfferType, `discountPercent`: number?, `price`: number?, `startsAt`: date?, `endsAt`: date?, `isActive`: bool, `items`: [CreateOfferItemDto]
 
 **CreateOfferItemDto**: `productId`: int, `baseQuantity`: number
 
@@ -388,7 +404,7 @@ Login and the code endpoints accept 10 requests a minute from one address.
 
 **ShortageDto**: `id`: int, `type`: ShortageType, `productId`: int?, `name`: string, `itemName`: string?, `quantity`: number?, `unitId`: int?, `unitName`: string?, `supplierId`: int?, `supplierName`: string?, `notes`: string?, `resolvedByInvoiceId`: int?, `resolvedAt`: datetime?, `createdByName`: string?, `createdAt`: datetime?
 
-**CreateShortageDto**: `id`: int, `type`: ShortageType, `productId`: int?, `itemName`: string?, `quantity`: number?, `unitId`: int?, `supplierId`: int?, `notes`: string?
+**CreateShortageDto**: `type`: ShortageType, `productId`: int?, `itemName`: string?, `quantity`: number?, `unitId`: int?, `supplierId`: int?, `notes`: string?
 
 ## Settings
 

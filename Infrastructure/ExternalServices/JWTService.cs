@@ -61,6 +61,10 @@ public class JwtService(IOptions<JwtOptions> jwtOptions, UserManager<Application
             signingCredentials: signingCredentials
         );
         var token = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
+        // ExecuteUpdate writes this column only, so a login doesn't count as an edit of the user (UpdatedAt)
+        var now = DateTimeOffset.UtcNow;
+        await _userManager.Users.Where(x => x.Id == user.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.LastLoginAt, now));
+        user.LastLoginAt = now;
         return new TokenResponseDto
         {
             Token = token,

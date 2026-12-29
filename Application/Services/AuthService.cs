@@ -77,7 +77,10 @@ public class AuthService(
     public async Task<string> CreateUser(CreateUserDto dto, string role)
     {
         await CheckPhoneIsFree(dto.Phone, exceptUserId: null);
-        var user = new ApplicationUser { UserName = dto.Phone, PhoneNumber = dto.Phone, Name = dto.Name.Trim() };
+        await CheckEmailIsFree(dto.Email, exceptUserId: null);
+        CheckBirthDate(dto.BirthDate);
+        var user = new ApplicationUser();
+        dto.ApplyTo(user);
         EnsureSucceeded(await _userManager.CreateAsync(user, dto.Password));
         EnsureSucceeded(await _userManager.AddToRoleAsync(user, role));
         return user.Id;
@@ -87,10 +90,9 @@ public class AuthService(
     {
         var user = await FindUser(userId);
         await CheckPhoneIsFree(dto.Phone, exceptUserId: userId);
-        user.Name = dto.Name.Trim();
-        user.PhoneNumber = dto.Phone;
-        user.UserName = dto.Phone;
-        user.ImageUrl = dto.ImageUrl;
+        await CheckEmailIsFree(dto.Email, exceptUserId: userId);
+        CheckBirthDate(dto.BirthDate);
+        dto.ApplyTo(user);
         EnsureSucceeded(await _userManager.UpdateAsync(user));
         return true;
     }
@@ -172,10 +174,12 @@ public class AuthService(
 
     private async Task<LoginResponseDto> CreateSession(ApplicationUser user)
     {
+        //first, because it also writes the last login
+        var token = await _jwtService.GenerateJwtToken(user);
         return new LoginResponseDto
         {
             User = UserDto.FromEntit(user, await _userManager.GetRolesAsync(user)),
-            TokenResponse = await _jwtService.GenerateJwtToken(user),
+            TokenResponse = token,
         };
     }
 
@@ -189,6 +193,20 @@ public class AuthService(
     {
         if (await _userManager.Users.AnyAsync(x => x.PhoneNumber == phone && x.Id != exceptUserId))
             throw new ConflictException("Phone number already exists");
+    }
+
+    private async Task CheckEmailIsFree(string? email, string? exceptUserId)
+    {
+        //the normalized email is in capitals, so A@x.com and a@x.com are the same
+        var normalized = _userManager.NormalizeEmail(email?.Trim());
+        if (string.IsNullOrEmpty(normalized)) return;
+        if (await _userManager.Users.AnyAsync(x => x.NormalizedEmail == normalized && x.Id != exceptUserId))
+            throw new ConflictException("Email already exists");
+    }
+
+    private static void CheckBirthDate(DateOnly? birthDate)
+    {
+        if (birthDate > ShopClock.Today || birthDate?.Year < 1900) throw new BadRequestException("The birth date is not correct");
     }
 
     private static void EnsureSucceeded(IdentityResult result)

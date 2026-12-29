@@ -1,4 +1,5 @@
 using Domain.Abstraction;
+using Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace Domain.Entities;
@@ -8,10 +9,17 @@ public class ApplicationUser : IdentityUser, IAuditableEntity, ISoftDeleteEntity
 {
     public string Name { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
+    public Gender? Gender { get; set; }
+    // The date, not the age: a saved age is wrong after the next birthday
+    public DateOnly? BirthDate { get; set; }
+    public string? Bio { get; set; }
+    // Written at each login, and when the app renews its token, because a phone stays logged in for weeks
+    public DateTimeOffset? LastLoginAt { get; set; }
     // A stopped account keeps its history but can't log in
     public bool IsActive { get; set; } = true;
     // Relationships
     public List<RefreshToken> RefreshTokens { get; set; } = [];
+    public List<UserAddress> Addresses { get; set; } = [];
     // Audit properties
     public DateTimeOffset? CreatedAt { get; set; }
     public string? CreatedByUserId { get; set; }

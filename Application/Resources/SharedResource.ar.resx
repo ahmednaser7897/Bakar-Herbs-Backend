@@ -336,4 +336,25 @@
   <data name="An unexpected error occurred." xml:space="preserve">
     <value>حصلت مشكلة، حاول تاني كمان شوية</value>
   </data>
+  <data name="Choose male or female" xml:space="preserve">
+    <value>اختار ذكر أو أنثى</value>
+  </data>
+  <data name="The birth date is not correct" xml:space="preserve">
+    <value>تاريخ الميلاد مش صح</value>
+  </data>
+  <data name="Write a valid email" xml:space="preserve">
+    <value>اكتب إيميل صحيح</value>
+  </data>
+  <data name="Email already exists" xml:space="preserve">
+    <value>الإيميل ده مستخدم قبل كده</value>
+  </data>
+  <data name="The country is required" xml:space="preserve">
+    <value>الدولة مطلوبة</value>
+  </data>
+  <data name="The city is required" xml:space="preserve">
+    <value>المدينة مطلوبة</value>
+  </data>
+  <data name="The location is not correct" xml:space="preserve">
+    <value>اللوكيشن مش صح</value>
+  </data>
 </root>

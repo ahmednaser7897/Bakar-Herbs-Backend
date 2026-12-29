@@ -34,6 +34,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Shortage> Shortages { get; set; }
     public DbSet<ShopSetting> ShopSettings { get; set; }
     public DbSet<OtpCode> OtpCodes { get; set; }
+    public DbSet<UserAddress> UserAddresses { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
